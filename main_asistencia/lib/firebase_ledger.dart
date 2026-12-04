@@ -38,7 +38,9 @@ class FirebaseLedger extends Ledger {
           apiKey: String.fromEnvironment('FIREBASE_API_KEY'),
           appId: String.fromEnvironment('FIREBASE_APP_ID'),
           messagingSenderId: String.fromEnvironment('FIREBASE_SENDER_ID'),
-          authDomain: String.fromEnvironment('FIREBASE_AUTH_DOMAIN'),
+          authDomain: String.fromEnvironment('FIREBASE_AUTH_DOMAIN') == ''
+              ? null
+              : String.fromEnvironment('FIREBASE_AUTH_DOMAIN'),
         ),
       );
     }
