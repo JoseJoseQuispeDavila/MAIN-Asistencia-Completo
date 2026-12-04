@@ -1,0 +1,35 @@
+MAIN ASISTENCIA CON FIREBASE
+
+1. Abre https://console.firebase.google.com/ y selecciona el proyecto de tu grupo.
+2. Agrega la app Android con el nombre de paquete pe.mainasistencia.main_asistencia.
+   Descarga google-services.json y guárdalo en android/app/.
+3. En Authentication, habilita Correo electrónico/contraseña.
+4. Crea Cloud Firestore. En la pestaña Reglas, pega y publica firestore.rules.
+   Si ya hay reglas para otras apps en ese proyecto, integra estas reglas antes de publicar.
+5. Crea una cuenta de administración en Authentication > Usuarios.
+   Elige un correo y una contraseña que solo conozca el equipo administrador.
+6. En Firestore, crea un documento en profiles con el UID de esa cuenta como ID.
+   Agrega estos campos:
+     id      string    el mismo UID
+     name    string    Equipo MAIN
+     email   string    el correo del paso 5
+     role    string    MAIN
+     org     string    vacío
+     active  boolean   true
+7. Con el Android abierto, ejecuta desde la carpeta main_asistencia:
+     powershell -ExecutionPolicy Bypass -File .\tool\run_firebase_android.ps1
+   Para un dispositivo distinto, pasa -Device con el ID que indica flutter devices.
+8. Inicia sesión con Equipo MAIN, crea una empresa y su encargado. Luego ingresa como
+   encargado y registra a un trabajador ficticio. Entra con esa cuenta y marca su entrada.
+   Desde otro dispositivo con la misma configuración, entra como encargado y actualiza
+   con el botón de sincronización. Verifica la marcación.
+
+Authentication maneja las credenciales. Firestore guarda perfiles, empresas,
+marcaciones, solicitudes, avisos y diarios. Las fotos del diario se guardan
+comprimidas con su entrada y tienen un límite de 700 KB antes de codificarse.
+La app actualiza la asistencia cada 30 segundos mientras la vista principal está activa.
+El diario tiene un botón para actualizar sus propias entradas.
+
+El modo local sigue disponible al ejecutar flutter run sin configurar Firebase.
+Los datos de esa demo quedan en el dispositivo. Para la demostración conectada,
+crea cuentas nuevas, ya que las contraseñas locales no se migran a Firebase.

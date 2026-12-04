@@ -1,0 +1,10 @@
+MAIN ASISTENCIA | Cuentas de demostración
+
+Personal        Ana Flores       ana@main.demo      Main2026!
+Personal        Mateo Cruz       mateo@main.demo    Main2026!
+Personal        Lucía Ramos      lucia@main.demo    Main2026!
+Encargado       Valeria Rojas    admin@main.demo    Main2026!
+Administración  Equipo MAIN      main@main.demo     Main2026!
+
+Con una cuenta de personal, abre Mi jornada y después Mi diario.
+Las notas, fotos y ubicaciones se guardan en este dispositivo.

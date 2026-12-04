@@ -1,0 +1,9 @@
+﻿MAIN Asistencia
+
+Para abrir la demo en Windows, haz doble clic en "Abrir demo web.cmd".
+Mantén abierta la ventana de la terminal mientras usas la demo.
+
+Para trabajar en Android Studio, abre esta carpeta, donde está pubspec.yaml.
+Luego de cambiar el código, ejecuta "Actualizar demo web.cmd" y recarga el navegador.
+
+Encontrarás las cuentas ficticias, los requisitos de Android y el guion de la exposición en README.md.

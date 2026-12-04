@@ -1,0 +1,120 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function profilePath(uid) {
+      return /databases/$(database)/documents/profiles/$(uid);
+    }
+    function mine() {
+      return get(profilePath(request.auth.uid)).data;
+    }
+    function active() {
+      return request.auth != null && exists(profilePath(request.auth.uid)) && mine().active == true;
+    }
+    function main() {
+      return active() && mine().role == 'MAIN';
+    }
+    function belongs(company) {
+      return active() && mine().org == company;
+    }
+    function manager(company) {
+      return belongs(company) && mine().role == 'Encargado';
+    }
+    function employee(company) {
+      return belongs(company) && mine().role == 'Personal';
+    }
+    function owns(company, data) {
+      return employee(company) && data.user == request.auth.uid;
+    }
+    function profileReadable(data) {
+      return (main() && data.role == 'Encargado') || manager(data.org);
+    }
+    function profileValid(id, data) {
+      return data.keys().hasOnly([
+        'id', 'name', 'email', 'org', 'role', 'active', 'area', 'site',
+        'start', 'end', 'tol', 'rest', 'days', 'since'
+      ]) && data.id == id && data.name is string && data.email is string &&
+        data.org is string && data.active is bool && data.days is list &&
+        data.since is string && data.start is int && data.end is int &&
+        data.tol is int && data.rest is int;
+    }
+    function workerInCompany(company, uid) {
+      return get(profilePath(uid)).data.org == company && get(profilePath(uid)).data.role == 'Personal';
+    }
+
+    match /profiles/{id} {
+      allow get: if (request.auth != null && request.auth.uid == id) ||
+        (!exists(profilePath(id)) && (main() || (active() && mine().role == 'Encargado'))) ||
+        profileReadable(resource.data);
+      allow list: if profileReadable(resource.data);
+      allow create: if profileValid(id, request.resource.data) &&
+        ((main() && request.resource.data.role == 'Encargado' &&
+          existsAfter(/databases/$(database)/documents/companies/$(request.resource.data.org))) ||
+         (manager(request.resource.data.org) && request.resource.data.role == 'Personal'));
+      allow update: if profileValid(id, request.resource.data) &&
+        manager(resource.data.org) && resource.data.role == 'Personal' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'area', 'site', 'start', 'end', 'days', 'tol', 'rest', 'active'
+        ]);
+    }
+
+    match /companies/{company} {
+      allow get: if main() || belongs(company);
+      allow list: if main();
+      allow create: if main() && request.resource.data.keys().hasOnly(['id', 'name']) &&
+        request.resource.data.id == company && request.resource.data.name is string;
+
+      match /attendance/{id} {
+        function minuteValue(value) { return value is int && value >= 0 && value < 1440; }
+        function valid(data) {
+          return data.keys().hasOnly(['user', 'org', 'date', 'start', 'end', 'tol', 'breaks', 'in', 'out']) &&
+            data.org == company && data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') &&
+            id == data.user + '_' + data.date && data.breaks is list &&
+            data.breaks.size() <= 50 && minuteValue(data['in']) &&
+            (!('out' in data) || (minuteValue(data.out) && data.out >= data['in']));
+        }
+        allow get: if manager(company) || (employee(company) &&
+          (id.matches(request.auth.uid + '_[0-9]{4}-[0-9]{2}-[0-9]{2}') || owns(company, resource.data)));
+        allow list: if manager(company) || owns(company, resource.data);
+        allow create: if valid(request.resource.data) &&
+          ((manager(company) && workerInCompany(company, request.resource.data.user)) ||
+           (owns(company, request.resource.data) && !('out' in request.resource.data)));
+        allow update: if valid(request.resource.data) &&
+          request.resource.data.user == resource.data.user &&
+          ((manager(company) && workerInCompany(company, request.resource.data.user)) ||
+           (owns(company, resource.data) && !('out' in resource.data) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['breaks', 'out'])));
+      }
+
+      match /requests/{id} {
+        allow read: if manager(company) || owns(company, resource.data);
+        allow create: if owns(company, request.resource.data) &&
+          request.resource.data.id == id && request.resource.data.org == company &&
+          request.resource.data.status == 'Pendiente' &&
+          request.resource.data.keys().hasOnly(['id', 'org', 'user', 'type', 'date', 'field', 'time', 'reason', 'status', 'created']);
+        allow update: if manager(company) && resource.data.status == 'Pendiente' &&
+          request.resource.data.status in ['Aprobada', 'Rechazada'] &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'reviewer', 'reviewed', 'decision', 'before'
+          ]);
+      }
+
+      match /notices/{id} {
+        allow read: if manager(company) || owns(company, resource.data);
+        allow create: if manager(company) && request.resource.data.id == id &&
+          request.resource.data.keys().hasOnly(['id', 'user', 'title', 'body', 'date']) &&
+          workerInCompany(company, request.resource.data.user);
+      }
+
+      match /profiles/{user}/journal/{id} {
+        allow read: if employee(company) && request.auth.uid == user;
+        allow create: if employee(company) && request.auth.uid == user &&
+          request.resource.data.keys().hasOnly(['body', 'date', 'location', 'photo']) &&
+          request.resource.data.body is string && request.resource.data.body.size() <= 1200 &&
+          request.resource.data.date is string &&
+          (request.resource.data.location == null || request.resource.data.location is string) &&
+          (request.resource.data.photo == null ||
+            (request.resource.data.photo is string && request.resource.data.photo.size() <= 933336));
+      }
+    }
+  }
+}
