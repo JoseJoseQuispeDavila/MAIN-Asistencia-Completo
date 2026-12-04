@@ -24,13 +24,6 @@ sigue disponible si abres la app sin configurar Firebase.
 
 Para probar en una computadora con Edge instalado, ejecuta `flutter run -d edge --web-port 8732`. Para las pruebas automáticas usa `flutter test`.
 
-## Cuentas de demostración
-
-| Acceso rápido | Correo | Contraseña |
-| --- | --- | --- |
-| Encargado · Valeria Rojas | admin@main.demo | Main2026! |
-| Personal · Ana Flores | ana@main.demo | Main2026! |
-| Administración de MAIN | main@main.demo | Main2026! |
 
 En la pantalla de ingreso, despliega «Accesos de demo» y selecciona un perfil para iniciar sesión. El icono de salida en la barra superior permite cambiar de cuenta. El icono de luna o sol cambia el tema.
 
